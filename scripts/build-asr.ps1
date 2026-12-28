@@ -14,7 +14,12 @@ $cmakeExe = (Get-Command cmake.exe -ErrorAction Stop).Source
 Write-Host "ASR cmake: $cmakeExe"
 Write-Host "ASR source: $source"
 Write-Host "ASR build: $build"
-& $cmakeExe -S $source -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_AVX512=OFF -DGGML_OPENMP=OFF -DGGML_CCACHE=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_CURL=OFF @gpuOptions
+$cmakeArgs = @('-S', $source, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded', '-DBUILD_SHARED_LIBS=OFF', '-DGGML_NATIVE=OFF', '-DGGML_AVX=OFF', '-DGGML_AVX2=OFF', '-DGGML_FMA=OFF', '-DGGML_F16C=OFF', '-DGGML_AVX512=OFF', '-DGGML_OPENMP=OFF', '-DGGML_CCACHE=OFF', '-DWHISPER_BUILD_TESTS=OFF', '-DWHISPER_BUILD_SERVER=OFF', '-DWHISPER_CURL=OFF') + $gpuOptions
+# PowerShell 5.1 mangles native argument passing for this long -D list
+# (cmake receives a bare '-' and 'F'); go through cmd.exe instead.
+$cmakeCommand = '"' + $cmakeExe + '" ' + (($cmakeArgs | ForEach-Object { '"' + $_ + '"' }) -join ' ')
+Write-Host "ASR cmake command: $cmakeCommand"
+& cmd.exe /c $cmakeCommand
 if ($LASTEXITCODE -ne 0) { throw 'ASR configure failed' }
 & $cmakeExe --build $build --target whisper-cli
 if ($LASTEXITCODE -ne 0) { throw 'ASR source build failed' }
